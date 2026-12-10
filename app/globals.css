@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body { min-height: 100%; }
+body {
+  font-family: var(--font-type), "Courier New", monospace;
+  background: #14110c;
+  color: #e8e0cc;
+}
+
+/* Cold War desk */
+.desk {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 200, 120, 0.08), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 4px),
+    #1c1710;
+}
+/* CSS paper texture */
+.paper {
+  background-color: #efe2bb;
+  background-image:
+    radial-gradient(rgba(120, 90, 40, 0.10) 1px, transparent 1.5px),
+    radial-gradient(rgba(120, 90, 40, 0.07) 1px, transparent 1.5px),
+    linear-gradient(180deg, rgba(255,255,255,0.35), rgba(0,0,0,0.06));
+  background-size: 7px 7px, 13px 13px, 100% 100%;
+  background-position: 0 0, 3px 5px, 0 0;
+  color: #1b1b1b;
+}
+.manila {
+  background-color: #e0c98a;
+  background-image:
+    radial-gradient(rgba(110, 80, 30, 0.14) 1px, transparent 1.5px),
+    linear-gradient(180deg, rgba(255,255,255,0.25), rgba(0,0,0,0.1));
+  background-size: 6px 6px, 100% 100%;
+  color: #1b1b1b;
+}
+.terminal {
+  background:
+    repeating-linear-gradient(0deg, rgba(109,255,138,0.05) 0 1px, transparent 1px 3px),
+    #07100a;
+  color: #6dff8a;
+  text-shadow: 0 0 6px rgba(109, 255, 138, 0.5);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.8);
+}
+.stamp-text {
+  font-family: var(--font-stamp), Impact, sans-serif;
+  color: #c0241f;
+  border: 0.12em solid #c0241f;
+  padding: 0.05em 0.35em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: inline-block;
+  transform: rotate(-6deg);
+  opacity: 0.92;
+  mix-blend-mode: normal;
+  border-radius: 0.1em;
+  line-height: 1.1;
+}
+.redact { background: #111; color: #111; user-select: none; padding: 0 0.3em; border-radius: 2px; }
+.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.shake { animation: shake 0.4s; }
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); }
+}
+@keyframes pulse-glow { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+.pulse { animation: pulse-glow 1.6s ease-in-out infinite; }
+
+/* ---- Print ---- */
+@page { size: letter; margin: 0.4in; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-page { break-after: page; page-break-after: always; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

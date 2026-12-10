@@ -1,0 +1,94 @@
+import "server-only";
+import { getClue, stageInfo } from "./content";
+import type { CheckerView, Game, HostView, StateView, Team, TeamView } from "./types";
+
+export type Principal =
+  | { role: "host" }
+  | { role: "checker" }
+  | { role: "team"; teamId: string };
+
+export function resolvePrincipal(g: Game, token: string | null): Principal | null {
+  if (!token) return null;
+  if (g.hostToken && token === g.hostToken) return { role: "host" };
+  if (g.checkerToken && token === g.checkerToken) return { role: "checker" };
+  const t = g.teams.find((x) => x.token === token);
+  return t ? { role: "team", teamId: t.id } : null;
+}
+
+function winnerOf(g: Game) {
+  const w = g.teams.find((t) => t.id === g.winnerTeamId);
+  return w ? { teamId: w.id, name: w.name } : null;
+}
+
+export function teamView(g: Game, t: Team, now: number): TeamView {
+  const clue = getClue(t.stage, t.slot);
+  return {
+    role: "team",
+    version: g.version,
+    now,
+    status: g.status,
+    testMode: g.testMode,
+    me: {
+      name: t.name,
+      slot: t.slot,
+      stage: t.stage,
+      caseTitle: stageInfo(t.stage).title,
+      state: t.state,
+      lockedUntil: t.lockedUntil,
+      digits: t.digits,
+      spot: t.state === "searching" ? clue.spot : null,
+    },
+    winnerName: g.status === "ended" ? (winnerOf(g)?.name ?? null) : null,
+  };
+}
+
+export function hostView(g: Game, now: number, checkerSeen: number): HostView {
+  return {
+    role: "host",
+    version: g.version,
+    now,
+    status: g.status,
+    testMode: g.testMode,
+    teams: g.teams.map((t) => ({ id: t.id, name: t.name, slot: t.slot, finished: t.state === "finished" })),
+    checkerConnected: now - checkerSeen < 5000,
+    events: g.events.slice(-20),
+    winner: winnerOf(g),
+  };
+}
+
+export function checkerView(g: Game, now: number): CheckerView {
+  const byId = (id: string) => g.teams.find((t) => t.id === id)!;
+  return {
+    role: "checker",
+    version: g.version,
+    now,
+    status: g.status,
+    testMode: g.testMode,
+    teams: g.teams.map((t) => ({
+      id: t.id, name: t.name, slot: t.slot, stage: t.stage, state: t.state, digits: t.digits, lockedUntil: t.lockedUntil,
+    })),
+    reviews: g.reviews
+      .filter((r) => g.teams.some((t) => t.id === r.teamId))
+      .map((r) => {
+        const t = byId(r.teamId);
+        return {
+          id: r.id, teamId: t.id, teamName: t.name, slot: t.slot, stage: r.stage,
+          submitted: r.submitted, correct: getClue(r.stage, t.slot).answers[0], createdAt: r.createdAt,
+        };
+      }),
+    clues: g.clueQueue
+      .filter((c) => g.teams.some((t) => t.id === c.teamId))
+      .map((c) => {
+        const t = byId(c.teamId);
+        return { teamId: t.id, teamName: t.name, slot: t.slot, nextStage: c.nextStage, since: c.since };
+      }),
+    winner: winnerOf(g),
+    events: g.events.slice(-20),
+  };
+}
+
+export function buildView(g: Game, p: Principal, now: number, checkerSeen: number): StateView {
+  if (p.role === "host") return hostView(g, now, checkerSeen);
+  if (p.role === "checker") return checkerView(g, now);
+  return teamView(g, g.teams.find((t) => t.id === p.teamId)!, now);
+}
