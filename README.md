@@ -16,8 +16,8 @@ Real-time classroom escape room (Next.js App Router + TypeScript + Tailwind + Fr
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL (set automatically by the Vercel Marketplace integration) |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token (same) |
 
-If they are missing the app uses an **in-memory store**. That is fine for local tests but **will not work on Vercel** (each serverless call may hit a different instance).
-Some Marketplace setups name them `KV_REST_API_URL` / `KV_REST_API_TOKEN` instead. If so, add the two names above in Vercel → Settings → Environment Variables with the same values.
+`KV_REST_API_URL` / `KV_REST_API_TOKEN` (the names some Marketplace setups use) are accepted too.
+If neither pair is set, local dev uses an **in-memory store**. On Vercel the API refuses to start a game without a database (every request returns *"Database not configured"*), because per-instance memory used to sign every device out mid-game whenever Vercel started a new instance.
 
 ## Vercel + Upstash setup
 
@@ -39,10 +39,13 @@ npm run build
 
 ## How it works
 
-- One JSON object under Redis key `game`; every write goes through `mutate(fn)` (`lib/store.ts`): `SET game:lock NX PX 2000`, read, apply, bump `version`, write, release; 10 retries × 50 ms.
+- One JSON object under Redis key `game`; every write goes through `mutate(fn)` (`lib/store.ts`): `SET game:lock NX PX 8000`, read, apply, bump `version`, then a Lua script writes the game and releases the lock **only if the lock is still ours** (otherwise the whole mutation retries, so a slow request can never overwrite newer data).
 - All content (questions, answers, spots, codes, digits) is in `lib/content.ts` (`import "server-only"`). `GET /api/state` returns a role-filtered view, so teams only receive what they have earned.
-- Clients poll `/api/state` every 1 s (5 s when the tab is hidden). Checker polls also write `checker:lastSeen`.
-- A refreshed device reconnects with its token from `localStorage`. Entering 9999 / 4444 replaces the previous host / checker.
+- Clients poll `/api/state` every 1 s (5 s when the tab is hidden), with a 10 s request timeout. Checker polls also write `checker:lastSeen`.
+- Tokens are stored per role (host / checker / team) in `sessionStorage` (per tab) and `localStorage` (fallback), so a host and checker tab in one browser, or several team windows, never overwrite each other. A refreshed tab goes straight back; a reopened tab gets a **Resume** button.
+- Entering 9999 / 4444 on another device **adds** a host / checker session; it never signs out the existing ones.
+- A device only signs out when the server answers `401` with `code: "bad_token"` at least 4 times over 6+ seconds (e.g. after **Reset** removes the teams). Network errors, Wi-Fi portals, 5xx and missing game data (`503`) only show *Reconnecting…*; after 20 s that banner links to the sign-in screen.
+- Joining is idempotent per device (`joinKey`), so a join whose response was lost can be retried without "Name already taken".
 
 ## Pre-game test checklist
 

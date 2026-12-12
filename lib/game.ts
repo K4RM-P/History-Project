@@ -15,13 +15,21 @@ export function newToken(): string {
   return crypto.randomUUID() + crypto.randomUUID();
 }
 
+/** Max signed-in devices per staff role; the oldest session is dropped beyond this. */
+export const MAX_STAFF_SESSIONS = 25;
+
+export function addStaffToken(g: Game, role: "host" | "checker", token: string) {
+  const key = role === "host" ? "hostTokens" : "checkerTokens";
+  g[key] = [...g[key].filter((t) => t !== token), token].slice(-MAX_STAFF_SESSIONS);
+}
+
 export function emptyGame(): Game {
   return {
     version: 0,
     status: "lobby",
     testMode: false,
-    hostToken: null,
-    checkerToken: null,
+    hostTokens: [],
+    checkerTokens: [],
     teams: [],
     reviews: [],
     clueQueue: [],
@@ -48,9 +56,12 @@ export function findTeam(g: Game, id: string): Team {
   return t;
 }
 
-export function joinTeam(g: Game, rawName: string, now: number): Team {
+export function joinTeam(g: Game, rawName: string, now: number, joinKey?: string): Team {
   const name = (rawName ?? "").toString().trim().replace(/\s+/g, " ");
   if (name.length < 1 || name.length > 20) throw new ApiError(400, "Team name must be 1-20 characters");
+  const key = joinKey ? String(joinKey).slice(0, 64) : undefined;
+  const retried = key && g.teams.find((t) => t.joinKey === key && t.name.toLowerCase() === name.toLowerCase());
+  if (retried) return retried;
   if (g.status !== "lobby" && !g.testMode) throw new ApiError(409, "Game already started");
   if (g.teams.some((t) => t.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, "Name already taken");
   if (g.teams.length >= 4) throw new ApiError(409, "Lobby full");
@@ -66,6 +77,7 @@ export function joinTeam(g: Game, rawName: string, now: number): Team {
     lockedUntil: null,
     digits: [],
     joinedAt: now,
+    ...(key ? { joinKey: key } : {}),
   };
   g.teams.push(team);
   pushEvent(g, "team_joined", team.id, now);
@@ -180,6 +192,7 @@ export function clueGiven(g: Game, teamId: string) {
 
 export function override(g: Game, teamId: string, action: string, now: number) {
   const t = findTeam(g, teamId);
+  if (g.status === "lobby") throw new ApiError(409, "Game has not started yet");
   if (action === "skip_stage") {
     if (t.state === "waiting_clue" || t.state === "finished") return NOOP;
     clearStage(g, t, now);

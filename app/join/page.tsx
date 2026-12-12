@@ -1,27 +1,33 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, getToken, setToken } from "@/lib/client";
+import { api, getTabToken, setToken } from "@/lib/client";
 
 export default function JoinPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const joinKey = useRef("");
 
+  // Only this tab's own team counts, so a second window in the same browser can register another team.
   useEffect(() => {
-    if (getToken()) router.replace("/team");
+    if (getTabToken("team")) router.replace("/team");
   }, [router]);
 
   async function join(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setErr("");
-    const r = await api<{ token: string }>("/api/team/join", "POST", { name });
+    joinKey.current ||= Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const r = await api<{ token: string }>("/api/team/join", "POST", { name, joinKey: joinKey.current });
     setBusy(false);
+    submitting.current = false;
     if (r.ok) {
-      setToken(r.data.token);
+      setToken("team", r.data.token);
       router.replace("/team");
     } else setErr(r.data.error ?? "Could not join");
   }

@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { ApiError } from "./errors";
-import { mutate, readGame } from "./store";
+import { mutate, readGameRaw } from "./store";
 import { NOOP } from "./game";
 import { resolvePrincipal, type Principal } from "./views";
 import type { Game } from "./types";
@@ -20,8 +20,13 @@ export async function body<T = Record<string, unknown>>(req: Request): Promise<T
   }
 }
 
+/** Body code that tells clients "this token is really not valid any more" (vs. a proxy / Wi-Fi portal 401). */
+export const BAD_TOKEN = "bad_token";
+
 export function fail(e: unknown) {
-  if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
+  if (e instanceof ApiError) {
+    return NextResponse.json({ error: e.message, ...(e.status === 401 ? { code: BAD_TOKEN } : {}) }, { status: e.status });
+  }
   console.error(e);
   return NextResponse.json({ error: "Server error" }, { status: 500 });
 }
@@ -54,7 +59,8 @@ export async function act<T extends object | void>(
 
 /** Read-only auth check (printables). */
 export async function authRead(req: Request, roles: Role[]) {
-  const g = await readGame();
+  const { game: g, exists } = await readGameRaw();
+  if (!exists) throw new ApiError(503, "Game data unavailable, try again");
   const p = resolvePrincipal(g, bearer(req));
   if (!p) throw new ApiError(401, "Unauthorized");
   if (!roles.includes(p.role)) throw new ApiError(403, "Forbidden");

@@ -9,8 +9,8 @@ export type Principal =
 
 export function resolvePrincipal(g: Game, token: string | null): Principal | null {
   if (!token) return null;
-  if (g.hostToken && token === g.hostToken) return { role: "host" };
-  if (g.checkerToken && token === g.checkerToken) return { role: "checker" };
+  if (g.hostTokens.includes(token)) return { role: "host" };
+  if (g.checkerTokens.includes(token)) return { role: "checker" };
   const t = g.teams.find((x) => x.token === token);
   return t ? { role: "team", teamId: t.id } : null;
 }
@@ -50,7 +50,7 @@ export function hostView(g: Game, now: number, checkerSeen: number): HostView {
     status: g.status,
     testMode: g.testMode,
     teams: g.teams.map((t) => ({ id: t.id, name: t.name, slot: t.slot, finished: t.state === "finished" })),
-    checkerConnected: now - checkerSeen < 5000,
+    checkerConnected: now - checkerSeen < 15000, // hidden tabs poll every 5 s
     events: g.events.slice(-20),
     winner: winnerOf(g),
   };

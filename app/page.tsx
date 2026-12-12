@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { api, clearToken, getToken, setToken } from "@/lib/client";
+import { api, clearToken, getTabToken, getToken, isBadToken, lastRole, setToken, takeLegacyToken, type Role } from "@/lib/client";
 import { buzzSound, unlockAudio } from "@/lib/sound";
 
 export default function AccessPage() {
@@ -11,27 +11,60 @@ export default function AccessPage() {
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+  const [resume, setResume] = useState<{ role: Role; label: string } | null>(null);
 
-  // Returning device: go straight back to its screen.
+  // Returning device. Same tab (refresh / back button): go straight back to its screen.
+  // Reopened tab: offer a one-tap "Resume" so a second team window in this browser can still join fresh.
   useEffect(() => {
-    if (!getToken()) return;
-    api<{ role: string }>("/api/state", "GET").then((r) => {
-      if (r.ok) router.replace(`/${r.data.role}`);
-      else if (r.status === 401) clearToken();
-    });
+    let cancelled = false;
+    (async () => {
+      const legacy = takeLegacyToken();
+      if (legacy) {
+        const r = await api<{ role: Role }>("/api/state", "GET", undefined, { token: legacy });
+        if (cancelled) return;
+        if (r.ok && r.data.role) {
+          setToken(r.data.role, legacy);
+          return router.replace(`/${r.data.role}`);
+        }
+      }
+      const role = lastRole();
+      if (!role) return;
+      const manual = new URLSearchParams(location.search).has("manual");
+      const token = getToken(role);
+      if (!token) return;
+      const sameTab = getTabToken(role) === token;
+      const r = await api<{ role: Role; me?: { name: string } }>("/api/state", "GET", undefined, { token });
+      if (cancelled) return;
+      if (r.ok && r.data.role === role) {
+        if (sameTab && !manual) router.replace(`/${role}`);
+        else setResume({ role, label: role === "team" ? `team ${r.data.me?.name ?? ""}`.trim() : role });
+      } else if (isBadToken(r)) clearToken(role, token);
+      else if (sameTab && !manual) router.replace(`/${role}`); // server hiccup: the game screen keeps retrying
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   async function submit(value: string) {
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     unlockAudio();
-    const r = await api<{ role: string; token?: string }>("/api/access", "POST", { code: value });
+    const r = await api<{ role: Role; token?: string }>("/api/access", "POST", { code: value });
     setBusy(false);
+    submitting.current = false;
     if (r.ok) {
-      if (r.data.token) setToken(r.data.token);
-      else clearToken();
+      if (r.data.token) setToken(r.data.role, r.data.token);
       router.push(r.data.role === "team" ? "/join" : `/${r.data.role}`);
+    } else if (r.status !== 401) {
+      // Server or network problem, not a wrong code.
+      buzzSound();
+      setError(r.data.error ?? "Network error, try again");
+      setCode("");
     } else {
       buzzSound();
       setDenied(true);
@@ -44,6 +77,7 @@ export default function AccessPage() {
 
   function press(k: string) {
     if (denied) setDenied(false);
+    setError("");
     if (k === "⌫") return setCode((c) => c.slice(0, -1));
     if (k === "↵") return code.length === 4 && submit(code);
     setCode((c) => {
@@ -73,6 +107,7 @@ export default function AccessPage() {
           value={code}
           onChange={(e) => {
             const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+            setError("");
             setCode(v);
             if (v.length === 4) submit(v);
           }}
@@ -84,6 +119,7 @@ export default function AccessPage() {
         <div className="mt-2 h-8 text-center font-stamp text-2xl tracking-widest text-red-500">
           {denied ? "ACCESS DENIED" : busy ? "VERIFYING…" : <span className="blink text-phos">█</span>}
         </div>
+        {error && <p className="text-center font-type text-sm text-red-400">{error}</p>}
         <div className="mt-3 grid grid-cols-3 gap-2">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "↵"].map((k) => (
             <button key={k} onClick={() => press(k)}
@@ -93,6 +129,12 @@ export default function AccessPage() {
           ))}
         </div>
       </motion.div>
+      {resume && (
+        <button onClick={() => router.push(`/${resume.role}`)}
+          className="mt-5 rounded border-2 border-amber-300 bg-amber-400 px-6 py-3 font-stamp text-xl tracking-widest text-black shadow-lg active:scale-95">
+          ↻ RESUME AS {resume.label.toUpperCase()}
+        </button>
+      )}
       <p className="mt-6 text-xs text-amber-100/40">Unauthorized access is a violation of the Official Secrets Act.</p>
     </main>
   );

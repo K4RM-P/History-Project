@@ -1,5 +1,6 @@
 "use client";
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
 import { SLOT_META, type Slot } from "@/lib/types";
 
 export function Stamp({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -36,7 +37,20 @@ export function Banners({ testMode, status }: { testMode: boolean; status: strin
   );
 }
 
-export function Reconnecting({ show }: { show: boolean }) {
+/** Shown while polls fail. The device keeps its session and retries; after 20 s it also offers a way to the sign-in screen. */
+export function Reconnecting({ show, error, since }: { show: boolean; error?: string; since?: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!show) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [show]);
   if (!show) return null;
-  return <div className="fixed bottom-2 left-1/2 z-[60] -translate-x-1/2 rounded bg-red-700 px-4 py-1 font-type text-sm text-white">Reconnecting…</div>;
+  const long = since != null && now - since > 20000;
+  return (
+    <div className="fixed bottom-2 left-1/2 z-[80] max-w-[90vw] -translate-x-1/2 rounded bg-red-700 px-4 py-1 text-center font-type text-sm text-white">
+      Reconnecting…{error ? ` (${error})` : ""}
+      {long && <> · <Link href="/?manual=1" className="underline">sign-in screen</Link></>}
+    </div>
+  );
 }
