@@ -9,7 +9,7 @@ import { fanfareSound, stampSound, unlockAudio } from "@/lib/sound";
 type Panel = null | "winner" | "remove";
 
 export default function HostPage() {
-  const { state, reconnecting, refresh } = useGameState("host");
+  const { state, reconnecting, refresh, lastError, offlineSince } = useGameState("host");
   const seen = useRef<Set<string> | null>(null);
   const [cracked, setCracked] = useState<Record<string, number>>({});
   const [celebrate, setCelebrate] = useState(false);
@@ -42,13 +42,13 @@ export default function HostPage() {
 
   async function post(path: string, payload: object = {}) {
     setErr("");
-    const r = await api(path, "POST", payload);
+    const r = await api(path, "POST", payload, "host");
     if (!r.ok) setErr(r.data.error ?? "Error");
     refresh();
     return r;
   }
 
-  if (!state) return <main className="flex min-h-screen items-center justify-center font-stamp text-4xl text-amber-100/70">CONNECTING…</main>;
+  if (!state) return <main className="flex min-h-screen items-center justify-center font-stamp text-4xl text-amber-100/70">CONNECTING…<Reconnecting show={reconnecting} error={lastError} since={offlineSince} /></main>;
 
   const running = state.status === "running";
   const paused = state.status === "paused";
@@ -57,7 +57,7 @@ export default function HostPage() {
   return (
     <main className="relative min-h-screen overflow-hidden px-6 pb-40 pt-10">
       <Banners testMode={state.testMode} status="running" />
-      <Reconnecting show={reconnecting} />
+      <Reconnecting show={reconnecting} error={lastError} since={offlineSince} />
 
       <header className="flex items-start justify-between">
         <div>
@@ -135,7 +135,7 @@ export default function HostPage() {
               {lobby && state.teams.length > 0 && <Btn color="bg-neutral-700" onClick={() => setPanel(panel === "remove" ? null : "remove")}>Remove team</Btn>}
               <Btn color="bg-neutral-700" onClick={() => window.open("/print", "_blank")}>🖨 Printables</Btn>
               <Btn color="bg-red-800" onClick={() => { if (confirm("Reset the game? All teams will be removed and their devices return to the access screen.")) { setPanel(null); post("/api/host/reset"); } }}>Reset</Btn>
-              <Btn color="bg-neutral-800" onClick={() => { clearToken(); location.href = "/"; }}>Sign out</Btn>
+              <Btn color="bg-neutral-800" onClick={() => { if (confirm("Sign this device out of the host screen?")) { clearToken("host"); location.href = "/"; } }}>Sign out</Btn>
             </div>
             {panel && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">

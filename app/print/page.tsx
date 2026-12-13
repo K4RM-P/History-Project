@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/client";
+import { api, getToken, isBadToken } from "@/lib/client";
 import { SLOT_META, SLOTS, type Slot } from "@/lib/types";
 
 interface Clue { stage: number; slot: Slot; question: string; answers: string[]; spot: string; code: string }
@@ -15,15 +15,43 @@ interface Data {
 export default function PrintPage() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
+  const [err, setErr] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
+  // Works for the host or the checker; a temporary error offers a retry instead of signing out.
   useEffect(() => {
-    api<Data>("/api/printables", "GET").then((r) => {
-      if (r.ok) setD(r.data as Data);
-      else router.replace("/");
-    });
-  }, [router]);
+    let cancelled = false;
+    (async () => {
+      setErr("");
+      const tokens = [getToken("host"), getToken("checker")].filter((t): t is string => !!t);
+      if (!tokens.length) return router.replace("/");
+      let last = null;
+      for (const token of tokens) {
+        last = await api<Data>("/api/printables", "GET", undefined, { token });
+        if (cancelled) return;
+        if (last.ok) return setD(last.data as Data);
+        if (!isBadToken(last)) break;
+      }
+      if (last && isBadToken(last)) router.replace("/");
+      else setErr(last?.data.error ?? "Could not load printables");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, attempt]);
 
-  if (!d) return <main className="p-8 text-center font-stamp text-2xl">LOADING FILES…</main>;
+  if (!d) {
+    return (
+      <main className="p-8 text-center font-stamp text-2xl">
+        {err ? (
+          <>
+            <p className="text-red-600">{err}</p>
+            <button onClick={() => setAttempt((n) => n + 1)} className="mt-4 rounded bg-neutral-900 px-5 py-2 text-white">Retry</button>
+          </>
+        ) : "LOADING FILES…"}
+      </main>
+    );
+  }
   const title = (s: number) => d.stages.find((x) => x.stage === s)!.title;
 
   const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));

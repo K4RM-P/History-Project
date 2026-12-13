@@ -114,11 +114,12 @@ describe("game transitions", () => {
   });
   it("reset clears teams but keeps host/checker tokens", () => {
     const { g } = setup();
-    g.hostToken = "h";
-    g.checkerToken = "c";
+    G.addStaffToken(g, "host", "h");
+    G.addStaffToken(g, "checker", "c");
     G.resetGame(g);
     expect(g.teams).toHaveLength(0);
-    expect(g.hostToken).toBe("h");
+    expect(g.hostTokens).toEqual(["h"]);
+    expect(g.checkerTokens).toEqual(["c"]);
     expect(g.status).toBe("lobby");
   });
 });

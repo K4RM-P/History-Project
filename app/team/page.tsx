@@ -7,7 +7,7 @@ import { SLOT_META } from "@/lib/types";
 import { buzzSound, stampSound, unlockAudio } from "@/lib/sound";
 
 export default function TeamPage() {
-  const { state, reconnecting, refresh } = useGameState("team");
+  const { state, reconnecting, refresh, lastError, offlineSince } = useGameState("team");
   const [input, setInput] = useState("");
   const [msg, setMsg] = useState<{ text: string; kind: "bad" | "info" } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export default function TeamPage() {
   }, [me?.state]);
 
   if (!state || !me) {
-    return <main className="flex min-h-screen items-center justify-center font-stamp text-3xl tracking-widest text-amber-100/70">DECRYPTING…</main>;
+    return <main className="flex min-h-screen items-center justify-center font-stamp text-3xl tracking-widest text-amber-100/70">DECRYPTING…<Reconnecting show={reconnecting} error={lastError} since={offlineSince} /></main>;
   }
 
   const meta = SLOT_META[me.slot];
@@ -56,7 +56,7 @@ export default function TeamPage() {
     if (busy || lockLeft > 0 || !input.trim()) return;
     setBusy(true);
     setMsg(null);
-    const r = await api<{ result?: string }>("/api/team/answer", "POST", { answer: input });
+    const r = await api<{ result?: string }>("/api/team/answer", "POST", { answer: input }, "team");
     setBusy(false);
     if (!r.ok) setMsg({ text: r.data.error ?? "Error", kind: "bad" });
     refresh();
@@ -66,7 +66,7 @@ export default function TeamPage() {
     if (busy || !input.trim()) return;
     setBusy(true);
     setMsg(null);
-    const r = await api<{ correct?: boolean }>("/api/team/code", "POST", { code: input });
+    const r = await api<{ correct?: boolean }>("/api/team/code", "POST", { code: input }, "team");
     setBusy(false);
     if (!r.ok) setMsg({ text: r.data.error ?? "Error", kind: "bad" });
     else if (!r.data.correct) {
@@ -172,7 +172,7 @@ export default function TeamPage() {
   return (
     <main className="mx-auto min-h-screen max-w-xl p-4 pt-8">
       <Banners testMode={state.testMode} status={state.status} />
-      <Reconnecting show={reconnecting} />
+      <Reconnecting show={reconnecting} error={lastError} since={offlineSince} />
       <div className="mb-4 rounded-lg border-4 border-black/70 p-3 text-center shadow-lg" style={{ background: meta.hex, color: meta.text }}>
         <div className="font-stamp text-4xl tracking-[0.2em] sm:text-6xl">TEAM {meta.label}</div>
         <div className="text-sm opacity-80">{me.name}</div>

@@ -13,6 +13,8 @@ export interface Team {
   lockedUntil: number | null;
   digits: number[];
   joinedAt: number;
+  /** Random key from the joining device, so a retried join (lost response) gets the same team back. */
+  joinKey?: string;
 }
 export interface Review {
   id: string;
@@ -36,8 +38,9 @@ export interface Game {
   version: number;
   status: GameStatus;
   testMode: boolean;
-  hostToken: string | null;
-  checkerToken: string | null;
+  /** Every signed-in host / checker device (newest last). Signing in adds a token; it never kicks another device. */
+  hostTokens: string[];
+  checkerTokens: string[];
   teams: Team[];
   reviews: Review[];
   clueQueue: ClueEntry[];

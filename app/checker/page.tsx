@@ -7,7 +7,7 @@ import { SLOT_META } from "@/lib/types";
 import { beepSound, unlockAudio } from "@/lib/sound";
 
 export default function CheckerPage() {
-  const { state, reconnecting, refresh } = useGameState("checker");
+  const { state, reconnecting, refresh, lastError, offlineSince } = useGameState("checker");
   const [sound, setSound] = useState(false);
   const seen = useRef<Set<string> | null>(null);
   const [err, setErr] = useState("");
@@ -28,7 +28,7 @@ export default function CheckerPage() {
 
   async function post(path: string, payload: object) {
     setErr("");
-    const r = await api(path, "POST", payload);
+    const r = await api(path, "POST", payload, "checker");
     if (!r.ok) setErr(r.data.error ?? "Error");
     refresh();
   }
@@ -38,12 +38,12 @@ export default function CheckerPage() {
     await post("/api/host/winner", { teamId });
   }
 
-  if (!state) return <main className="flex min-h-screen items-center justify-center font-stamp text-3xl text-amber-100/70">CONNECTING…</main>;
+  if (!state) return <main className="flex min-h-screen items-center justify-center font-stamp text-3xl text-amber-100/70">CONNECTING…<Reconnecting show={reconnecting} error={lastError} since={offlineSince} /></main>;
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl space-y-5 p-3 pt-8">
       <Banners testMode={state.testMode} status={state.status === "paused" ? "running" : state.status} />
-      <Reconnecting show={reconnecting} />
+      <Reconnecting show={reconnecting} error={lastError} since={offlineSince} />
       <header className="flex items-center justify-between">
         <h1 className="font-stamp text-2xl tracking-widest text-amber-100">CHECKER</h1>
         <div className="flex items-center gap-2 text-sm">
