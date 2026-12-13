@@ -25,70 +25,55 @@ export default function PrintPage() {
 
   if (!d) return <main className="p-8 text-center font-stamp text-2xl">LOADING FILES…</main>;
   const title = (s: number) => d.stages.find((x) => x.stage === s)!.title;
-  const clueOf = (stage: number, slot: Slot) => d.clues.find((c) => c.stage === stage && c.slot === slot)!;
+
+  const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+  const ordered = [...d.clues].sort((a, b) => a.stage - b.stage || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+  const pages = chunk(ordered, 6); // 6 landscape cards per portrait page (2 x 3)
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-neutral-300 text-black print:bg-white">
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-neutral-900 p-3 text-white">
         <div>
-          <b>Printables</b> — 16 question cards, 16 code cards, 1 cheat sheet.
-          <span className="ml-2 rounded bg-amber-400 px-2 py-1 text-sm font-bold text-black">In Chrome&apos;s print dialog, turn ON “Background graphics”.</span>
+          <b>Printables</b> — 16 question cards, 16 code cards (6 per page), 1 cheat sheet. Cards are plain black &amp; white.
+          <span className="ml-2 rounded bg-amber-400 px-2 py-1 text-sm font-bold text-black">Tip: Print dialog → Scale 100%, Margins “Default/None”.</span>
         </div>
         <button onClick={() => window.print()} className="rounded bg-red-700 px-5 py-2 font-bold">🖨 Print</button>
       </div>
 
-      {/* Question cards */}
-      {d.stages.map((s) => (
-        <section key={"q" + s.stage} className="print-page p-[0.4in]">
-          <h2 className="no-print mb-2 font-bold">Question cards — Case file {s.stage}</h2>
-          <div className="grid grid-cols-2 gap-[0.2in]">
-            {SLOTS.map((slot) => {
-              const m = SLOT_META[slot];
-              const c = clueOf(s.stage, slot);
-              return (
-                <div key={slot} className="flex h-[4.9in] flex-col overflow-hidden rounded-lg border-4 border-black bg-[#f4ead0]">
-                  <div className="px-4 py-3 text-center font-stamp text-2xl tracking-widest" style={{ background: m.hex, color: m.text }}>
-                    TEAM {m.label} · CASE FILE {s.stage} of 4
+      {(["q", "c"] as const).flatMap((kind) =>
+        pages.map((cards, pi) => (
+          <section key={kind + pi} className="sheet">
+            <div className="card-grid">
+              {cards.map((c) => {
+                const m = SLOT_META[c.slot];
+                const t = title(c.stage);
+                return kind === "q" ? (
+                  <div key={c.stage + c.slot} className="card">
+                    <div className="text-center font-stamp text-[15px] tracking-wide whitespace-nowrap">TEAM {m.label} · CASE FILE {c.stage} of 4</div>
+                    <div className="mt-1 text-center font-stamp text-[13px]">{t}</div>
+                    <div className="flex flex-1 items-center text-center font-type text-[19px] leading-snug">{c.question}</div>
+                    <div className="text-center font-type text-[11px]">Enter your answer on your terminal.</div>
                   </div>
-                  <div className="px-4 pt-3 text-center font-stamp text-xl text-red-800">{s.title}</div>
-                  <div className="flex flex-1 items-center px-5 text-center font-type text-[22px] leading-snug">{c.question}</div>
-                  <div className="px-4 pb-3 text-center font-type text-sm text-black/70">Enter your answer on your terminal.</div>
-                  <div className="h-5" style={{ background: m.hex }} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      {/* Code cards */}
-      {d.stages.map((s) => (
-        <section key={"c" + s.stage} className="print-page p-[0.4in]">
-          <h2 className="no-print mb-2 font-bold">Code cards — Case file {s.stage}</h2>
-          <div className="grid grid-cols-2 gap-[0.2in]">
-            {SLOTS.map((slot) => {
-              const m = SLOT_META[slot];
-              const c = clueOf(s.stage, slot);
-              return (
-                <div key={slot} className="relative flex h-[4.9in] flex-col overflow-hidden rounded-lg border-4 border-black bg-[#f4ead0]">
-                  <div className="px-4 py-3 text-center font-stamp text-2xl tracking-widest" style={{ background: m.hex, color: m.text }}>TEAM {m.label}</div>
-                  <div className="mt-2 text-center">
-                    <span className="inline-block -rotate-6 border-4 border-red-700 px-3 py-1 font-stamp text-3xl tracking-widest text-red-700">CLASSIFIED</span>
+                ) : (
+                  <div key={c.stage + c.slot} className="card">
+                    <div className="text-center font-stamp text-[17px] tracking-widest">TEAM {m.label}</div>
+                    <div className="mt-1 text-center">
+                      <span className="inline-block -rotate-3 border-[3px] border-black px-2 py-0.5 font-stamp text-[20px] tracking-widest">CLASSIFIED</span>
+                    </div>
+                    <div className="flex flex-1 items-center justify-center font-stamp text-[60px] leading-none tracking-[0.1em]">{c.code}</div>
+                    <div className="text-center font-type text-[13px]">{m.label} · CASE FILE {c.stage} of 4</div>
+                    <div className="mt-1 text-center font-type text-[10px]">Place: {c.spot}</div>
                   </div>
-                  <div className="flex flex-1 items-center justify-center font-stamp text-[88px] leading-none tracking-[0.12em]">{c.code}</div>
-                  <div className="px-4 text-center font-type text-lg">{m.label} · CASE FILE {s.stage} of 4</div>
-                  <div className="mt-2 px-3 pb-3 text-center font-type text-[11px] text-black/60">Place: {c.spot}</div>
-                  <div className="h-4" style={{ background: m.hex }} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                );
+              })}
+            </div>
+          </section>
+        )),
+      )}
 
       {/* Cheat sheet */}
-      <section className="print-page p-[0.4in]">
-        <h1 className="font-stamp text-3xl">GAME MASTER CHEAT SHEET — <span className="text-red-700">TOP SECRET</span></h1>
+      <section className="sheet">
+        <h1 className="font-stamp text-3xl">GAME MASTER CHEAT SHEET — TOP SECRET</h1>
         <p className="mt-1 font-type text-base">
           Access codes: Team <b>{d.accessCodes.team}</b> · Host <b>{d.accessCodes.host}</b> · Checker <b>{d.accessCodes.checker}</b> &nbsp;|&nbsp; Lock combination: <b className="text-2xl">{d.combination}</b>
         </p>
@@ -99,20 +84,17 @@ export default function PrintPage() {
             </tr>
           </thead>
           <tbody>
-            {d.clues.map((c) => {
-              const m = SLOT_META[c.slot];
-              return (
-                <tr key={c.stage + c.slot}>
-                  <td className="border border-black px-1 py-1 font-bold" style={{ background: m.hex, color: m.text }}>{m.label}</td>
-                  <td className="border border-black px-1 py-1">{c.stage}</td>
-                  <td className="border border-black px-1 py-1">{c.question}</td>
-                  <td className="border border-black px-1 py-1">{c.answers[0]}</td>
-                  <td className="border border-black px-1 py-1">{c.spot}</td>
-                  <td className="border border-black px-1 py-1 font-mono text-[13px] font-bold">{c.code}</td>
-                  <td className="border border-black px-1 py-1 text-center text-[13px] font-bold">{d.stages.find((x) => x.stage === c.stage)!.digit}</td>
-                </tr>
-              );
-            })}
+            {d.clues.map((c) => (
+              <tr key={c.stage + c.slot}>
+                <td className="border border-black px-1 py-1 font-bold">{SLOT_META[c.slot].label}</td>
+                <td className="border border-black px-1 py-1">{c.stage}</td>
+                <td className="border border-black px-1 py-1">{c.question}</td>
+                <td className="border border-black px-1 py-1">{c.answers[0]}</td>
+                <td className="border border-black px-1 py-1">{c.spot}</td>
+                <td className="border border-black px-1 py-1 font-mono text-[13px] font-bold">{c.code}</td>
+                <td className="border border-black px-1 py-1 text-center text-[13px] font-bold">{d.stages.find((x) => x.stage === c.stage)!.digit}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <p className="mt-3 font-type text-xs">Cases: {d.stages.map((s) => `${s.stage}. ${title(s.stage)} → ${s.digit}`).join("  ·  ")}</p>
