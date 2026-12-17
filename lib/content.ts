@@ -3,10 +3,10 @@ import "server-only";
 import type { Slot } from "./types";
 
 export const STAGES = [
-  { stage: 1, title: "The Gouzenko Affair (1945)", digit: 7 },
-  { stage: 2, title: "The Avro Arrow (1959)", digit: 3 },
-  { stage: 3, title: "The Rivard Affair (1964-65)", digit: 9 },
-  { stage: 4, title: "The October Crisis (1970)", digit: 5 },
+  { stage: 1, title: "The Gouzenko Affair (1945)", digit: 7, tagline: "A defection that shook Ottawa" },
+  { stage: 2, title: "The Avro Arrow (1959)", digit: 3, tagline: "Canada's greatest jet, gone overnight" },
+  { stage: 3, title: "The Rivard Affair (1964-65)", digit: 9, tagline: "A prisoner, a scandal, a government in crisis" },
+  { stage: 4, title: "The October Crisis (1970)", digit: 5, tagline: "A nation under emergency" },
 ] as const;
 
 export const COMBINATION = "7395";

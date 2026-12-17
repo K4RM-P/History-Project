@@ -1,5 +1,5 @@
 import "server-only";
-import { getClue, stageInfo } from "./content";
+import { COMBINATION, getClue, stageInfo, STAGES } from "./content";
 import type { CheckerView, Game, HostView, StateView, Team, TeamView } from "./types";
 
 export type Principal =
@@ -53,6 +53,10 @@ export function hostView(g: Game, now: number, checkerSeen: number): HostView {
     checkerConnected: now - checkerSeen < 15000, // hidden tabs poll every 5 s
     events: g.events.slice(-20),
     winner: winnerOf(g),
+    finale:
+      g.status === "ended"
+        ? { combination: COMBINATION, cases: STAGES.map((x) => ({ stage: x.stage, title: x.title, tagline: x.tagline, digit: x.digit })) }
+        : null,
   };
 }
 

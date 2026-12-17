@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, useGameState } from "@/lib/client";
 import { Banners, ColorBadge, Reconnecting } from "@/components/ui";
-import { SLOT_META } from "@/lib/types";
+import { SLOT_META, type CheckerView } from "@/lib/types";
 import { beepSound, unlockAudio } from "@/lib/sound";
 
 export default function CheckerPage() {
@@ -11,6 +11,7 @@ export default function CheckerPage() {
   const [sound, setSound] = useState(false);
   const seen = useRef<Set<string> | null>(null);
   const [err, setErr] = useState("");
+  const [unlockOpen, setUnlockOpen] = useState(false);
 
   // Ping for each new review / clue request (not on the first load).
   useEffect(() => {
@@ -54,6 +55,12 @@ export default function CheckerPage() {
           <Link href="/print" className="underline">Print</Link>
         </div>
       </header>
+      {state.status === "running" && (
+        <button onClick={() => setUnlockOpen(true)} className="w-full rounded-lg border-4 border-black bg-amber-400 py-4 font-stamp text-3xl tracking-[0.3em] text-black shadow-lg active:scale-95">
+          🔓 UNLOCK
+        </button>
+      )}
+      {unlockOpen && <UnlockModal teams={state.teams} onClose={() => { setUnlockOpen(false); refresh(); }} />}
       {err && <p className="rounded bg-red-900 p-2 text-center">{err}</p>}
       {state.winner && <p className="rounded bg-green-900 p-2 text-center font-stamp text-xl">WINNER: {state.winner.name}</p>}
 
@@ -114,5 +121,71 @@ export default function CheckerPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+function UnlockModal({ teams, onClose }: { teams: CheckerView["teams"]; onClose: () => void }) {
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const team = teams.find((t) => t.id === teamId);
+
+  async function submit(c: string) {
+    if (!teamId || busy) return;
+    setBusy(true);
+    setMsg("");
+    const r = await api<{ correct?: boolean }>("/api/checker/unlock", "POST", { teamId, code: c }, "checker");
+    setBusy(false);
+    if (!r.ok) setMsg(r.data.error ?? "Error");
+    else if (!r.data.correct) {
+      setMsg("WRONG COMBINATION");
+      setCode("");
+    } else onClose();
+  }
+  function press(k: string) {
+    if (k === "⌫") return setCode((c) => c.slice(0, -1));
+    const n = (code + k).slice(0, 4);
+    setCode(n);
+    if (n.length === 4) void submit(n);
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/90 p-3">
+      <div className="terminal w-full max-w-sm rounded-xl border-4 border-amber-400 p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-stamp text-2xl tracking-widest">🔓 UNLOCK THE VAULT</h2>
+          <button onClick={onClose} className="rounded border border-phos/60 px-3 py-1">✕</button>
+        </div>
+        {!team ? (
+          <>
+            <p className="mb-2">Which team is at the vault?</p>
+            <div className="grid grid-cols-2 gap-2">
+              {teams.map((t) => (
+                <button key={t.id} onClick={() => { setTeamId(t.id); setMsg(""); }} className="rounded border-4 border-black/70 px-2 py-4 font-stamp text-lg"
+                  style={{ background: SLOT_META[t.slot].hex, color: SLOT_META[t.slot].text }}>
+                  {t.name}
+                  <div className="text-xs opacity-80">{t.state === "finished" ? "all 4 digits ✔" : `stage ${t.stage}/4`}</div>
+                </button>
+              ))}
+            </div>
+            {msg && <p className="mt-3 text-center font-stamp text-xl text-red-500">{msg}</p>}
+          </>
+        ) : (
+          <>
+            <button onClick={() => { setTeamId(null); setCode(""); setMsg(""); }} className="mb-2 text-sm underline">← change team</button>
+            <div className="mb-2 rounded p-2 text-center font-stamp text-xl" style={{ background: SLOT_META[team.slot].hex, color: SLOT_META[team.slot].text }}>{team.name}</div>
+            <p className="text-center">Enter the 4-digit combination</p>
+            <div className="my-2 text-center text-5xl tracking-[0.5em]">{(code + "····").slice(0, 4)}</div>
+            <div className="h-8 text-center font-stamp text-xl text-red-500">{msg || (busy ? "CHECKING…" : "")}</div>
+            <div className="grid grid-cols-3 gap-2">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k, i) => k ? (
+                <button key={i} onClick={() => press(k)} disabled={busy} className="rounded border-2 border-phos/40 bg-black/40 py-3 text-2xl active:bg-phos/20">{k}</button>
+              ) : <span key={i} />)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

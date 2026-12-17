@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { api, clearToken, useGameState } from "@/lib/client";
 import { Banners, Reconnecting, Stamp } from "@/components/ui";
 import { SLOT_META } from "@/lib/types";
-import { fanfareSound, stampSound, unlockAudio } from "@/lib/sound";
+import { stampSound, unlockAudio } from "@/lib/sound";
+import { Finale } from "@/components/Finale";
 
 type Panel = null | "winner" | "remove";
 
@@ -13,9 +14,17 @@ export default function HostPage() {
   const seen = useRef<Set<string> | null>(null);
   const [cracked, setCracked] = useState<Record<string, number>>({});
   const [celebrate, setCelebrate] = useState(false);
+  const [introKey, setIntroKey] = useState<string | null>(null); // set when a NEW winner event arrives -> play the full film
   const [open, setOpen] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    const u = () => unlockAudio();
+    window.addEventListener("pointerdown", u);
+    window.addEventListener("keydown", u);
+    return () => { window.removeEventListener("pointerdown", u); window.removeEventListener("keydown", u); };
+  }, []);
 
   // Play animations for events we haven't seen. The first load only records them.
   useEffect(() => {
@@ -33,7 +42,7 @@ export default function HostPage() {
         setCracked((c) => ({ ...c, [e.teamId]: Date.now() }));
         setTimeout(() => setCracked((c) => { const n = { ...c }; delete n[e.teamId]; return n; }), 2600);
       } else if (e.type === "winner") {
-        fanfareSound();
+        setIntroKey(e.id);
         setCelebrate(true);
       }
     }
@@ -101,24 +110,16 @@ export default function HostPage() {
         </AnimatePresence>
       </section>
 
-      <AnimatePresence>
-        {celebrate && state.winner && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 text-center">
-            {Array.from({ length: 40 }).map((_, i) => (
-              <motion.span key={i} className="absolute top-0 h-4 w-3 rounded-sm" style={{ left: `${(i * 37) % 100}%`, background: ["#dc2626", "#2563eb", "#16a34a", "#facc15"][i % 4] }}
-                initial={{ y: -40, rotate: 0 }} animate={{ y: "110vh", rotate: 720 }} transition={{ duration: 2.5 + (i % 5) * 0.4, repeat: Infinity, delay: (i % 10) * 0.2, ease: "linear" }} />
-            ))}
-            <motion.div initial={{ scale: 6, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: -6, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
-              <Stamp className="text-5xl sm:text-8xl">Mission accomplished</Stamp>
-            </motion.div>
-            <motion.p initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }}
-              className="mt-10 px-6 font-stamp text-6xl tracking-wide text-amber-100 sm:text-9xl"
-              style={{ color: SLOT_META[state.teams.find((t) => t.id === state.winner!.teamId)?.slot ?? "A"].hex }}>
-              {state.winner.name}
-            </motion.p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {celebrate && state.winner && state.finale && (
+        <Finale
+          key={introKey ?? "static"}
+          winnerName={state.winner.name}
+          slot={state.teams.find((t) => t.id === state.winner!.teamId)?.slot ?? "A"}
+          cases={state.finale.cases}
+          combination={state.finale.combination}
+          intro={introKey !== null}
+        />
+      )}
 
       {/* Control bar */}
       <div className="fixed bottom-0 left-0 right-0 z-[70]">

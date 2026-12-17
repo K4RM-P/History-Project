@@ -107,8 +107,8 @@ export default function TeamPage() {
             </motion.div>
           ))}
         </div>
-        <motion.p animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} className="font-stamp text-5xl tracking-wider text-red-500 sm:text-7xl">
-          RUN TO THE VAULT!
+        <motion.p animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} className="font-stamp text-4xl tracking-wider text-red-500 sm:text-6xl">
+          REPORT TO THE CHECKER TO UNLOCK THE VAULT!
         </motion.p>
       </div>
     );

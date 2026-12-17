@@ -164,3 +164,43 @@ describe("updated content", () => {
     expect(c(4, "D").answers).toEqual(["435"]);
   });
 });
+
+describe("virtual vault unlock", () => {
+  function finished() {
+    const { g, red, blue } = setup();
+    for (let s = 1; s <= 4; s++) {
+      G.override(g, red.id, "skip_stage", 10);
+      if (s < 4) G.clueGiven(g, red.id);
+    }
+    return { g, red, blue };
+  }
+  it("refuses a team that has not finished", () => {
+    const { g, blue } = setup();
+    expect(() => G.unlockVault(g, blue.id, "7395", 1)).toThrow("has not cracked");
+  });
+  it("wrong combination changes nothing; right one declares the winner", () => {
+    const { g, red } = finished();
+    expect(red.state).toBe("finished");
+    expect(G.unlockVault(g, red.id, "1111", 20).correct).toBe(false);
+    expect(g.status).toBe("running");
+    expect(G.unlockVault(g, red.id, "7 3-9 5", 21).correct).toBe(true);
+    expect(g.status).toBe("ended");
+    expect(g.winnerTeamId).toBe(red.id);
+    expect(g.events.some((e) => e.type === "winner")).toBe(true);
+  });
+  it("is blocked while paused and after the game ended", () => {
+    const { g, red } = finished();
+    G.pauseGame(g);
+    expect(() => G.unlockVault(g, red.id, "7395", 1)).toThrow("paused");
+    G.resumeGame(g);
+    G.unlockVault(g, red.id, "7395", 2);
+    expect(() => G.unlockVault(g, red.id, "7395", 3)).toThrow("over");
+  });
+  it("host view exposes the finale data only after the game ends", () => {
+    const { g, red } = finished();
+    expect(JSON.stringify(buildView(g, { role: "host" }, 1, 0))).not.toContain("7395");
+    G.unlockVault(g, red.id, "7395", 5);
+    const hv = buildView(g, { role: "host" }, 6, 0);
+    expect(hv.role === "host" && hv.finale?.combination).toBe("7395");
+  });
+});

@@ -1,7 +1,7 @@
 import "server-only";
 // Pure game logic. Every function mutates the `Game` draft it is handed (inside mutate()).
 import { ApiError } from "./errors";
-import { getClue, stageInfo } from "./content";
+import { COMBINATION, getClue, stageInfo } from "./content";
 import { answerMatches, normalizeCode } from "./normalize";
 import { SLOTS, type Game, type GameEvent, type Team } from "./types";
 
@@ -205,4 +205,15 @@ export function override(g: Game, teamId: string, action: string, now: number) {
   } else {
     throw new ApiError(400, "Unknown action");
   }
+}
+
+/** Virtual lock: a finished team enters the combination at the checker. Correct = that team wins. */
+export function unlockVault(g: Game, teamId: string, code: string, now: number): { correct: boolean } {
+  requireRunning(g);
+  const t = findTeam(g, teamId);
+  if (t.state !== "finished") throw new ApiError(409, `${t.name} has not cracked all 4 cases yet`);
+  const entered = (code ?? "").toString().replace(/\D/g, "");
+  if (entered !== COMBINATION) return { correct: false };
+  declareWinner(g, t.id, now);
+  return { correct: true };
 }

@@ -86,6 +86,8 @@ export interface HostView {
   checkerConnected: boolean;
   events: GameEvent[];
   winner: { teamId: string; name: string } | null;
+  /** Only present once the game has ended (powers the win animation). */
+  finale: { combination: string; cases: { stage: number; title: string; tagline: string; digit: number }[] } | null;
 }
 export interface CheckerView {
   role: "checker";

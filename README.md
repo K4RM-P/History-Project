@@ -47,6 +47,10 @@ npm run build
 - A device only signs out when the server answers `401` with `code: "bad_token"` at least 4 times over 6+ seconds (e.g. after **Reset** removes the teams). Network errors, Wi-Fi portals, 5xx and missing game data (`503`) only show *Reconnecting…*; after 20 s that banner links to the sign-in screen.
 - Joining is idempotent per device (`joinKey`), so a join whose response was lost can be retried without "Name already taken".
 
+## Virtual lock and win animation
+
+There is no physical box. A team that clears all 4 cases sees 7 3 9 5 and reports to the checker device. The checker taps **🔓 UNLOCK**, picks the team, and types the combination. A wrong combination just shows "WRONG COMBINATION". A correct one ends the game and plays a ~15 s win film on the host screen (all four case files, the vault opening, then the winning team). The host's manual **Declare Winner** plays the same film. Audio needs one click or keypress on the host page after loading it (Start Game counts).
+
 ## Pre-game test checklist
 
 - [ ] Deploy to Vercel with the Upstash env vars set; open it on the school Wi-Fi
@@ -60,6 +64,7 @@ npm run build
 - [ ] Pause freezes every team; Resume restores them
 - [ ] Refresh each device mid-game; it comes back in the same state
 - [ ] Skip stage and Reset stage overrides work
-- [ ] Declare Winner shows the full-screen celebration
+- [ ] Finish all 4 stages on one team, then on the checker tap UNLOCK → pick team → wrong code shows "WRONG COMBINATION" → 7395 plays the win film with sound on the projector
+- [ ] Declare Winner also plays the win film
 - [ ] `/print`: print every page (Chrome → More settings → **Background graphics ON**), check colours and card size
 - [ ] **Reset** the game and turn **Test mode OFF** before class
