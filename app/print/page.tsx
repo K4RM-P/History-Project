@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { api, getToken, isBadToken } from "@/lib/client";
 import { SLOT_META, SLOTS, type Slot } from "@/lib/types";
 
-interface Clue { stage: number; slot: Slot; question: string; answers: string[]; spot: string; code: string }
+interface Clue { title: string; digit: number; stage: number; slot: Slot; question: string; answers: string[]; spot: string; code: string }
 interface Data {
   stages: { stage: number; title: string; digit: number }[];
   clues: Clue[];
@@ -54,7 +54,6 @@ export default function PrintPage() {
       </main>
     );
   }
-  const title = (s: number) => d.stages.find((x) => x.stage === s)!.title;
 
   const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   const ordered = [...d.clues].sort((a, b) => a.stage - b.stage || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
@@ -76,7 +75,7 @@ export default function PrintPage() {
             <div className="card-grid">
               {cards.map((c) => {
                 const m = SLOT_META[c.slot];
-                const t = title(c.stage);
+                const t = c.title;
                 return kind === "q" ? (
                   <div key={c.stage + c.slot} className="card" style={colour ? { border: `6px solid ${m.hex}`, outline: "none", padding: "0.12in 0.16in" } : undefined}>
                     {colour && <div className="-mx-[0.16in] -mt-[0.12in] mb-2 py-1 text-center font-stamp text-[15px] tracking-widest" style={{ background: m.hex, color: m.text }}>{m.label}</div>}
@@ -112,7 +111,7 @@ export default function PrintPage() {
         <table className="mt-3 w-full border-collapse text-[10px] leading-tight">
           <thead>
             <tr className="bg-black text-white">
-              {["Team", "Stg", "Question", "Answer", "Hiding spot", "Code", "Digit"].map((h) => <th key={h} className="border border-black px-1 py-1 text-left">{h}</th>)}
+              {["Team", "Stg", "Case", "Question", "Answer", "Hiding spot", "Code", "Digit"].map((h) => <th key={h} className="border border-black px-1 py-1 text-left">{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -120,16 +119,17 @@ export default function PrintPage() {
               <tr key={c.stage + c.slot}>
                 <td className="border border-black px-1 py-1 font-bold">{SLOT_META[c.slot].label}</td>
                 <td className="border border-black px-1 py-1">{c.stage}</td>
+                <td className="border border-black px-1 py-1">{c.title}</td>
                 <td className="border border-black px-1 py-1">{c.question}</td>
                 <td className="border border-black px-1 py-1">{c.answers[0]}</td>
                 <td className="border border-black px-1 py-1">{c.spot}</td>
                 <td className="border border-black px-1 py-1 font-mono text-[13px] font-bold">{c.code}</td>
-                <td className="border border-black px-1 py-1 text-center text-[13px] font-bold">{d.stages.find((x) => x.stage === c.stage)!.digit}</td>
+                <td className="border border-black px-1 py-1 text-center text-[13px] font-bold">{c.digit}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-3 font-type text-xs">Cases: {d.stages.map((s) => `${s.stage}. ${title(s.stage)} → ${s.digit}`).join("  ·  ")}</p>
+        <p className="mt-3 font-type text-xs">Each team works a different scandal at the same time (rotating). Digit by step, same for every team: {d.stages.map((s) => `step ${s.stage} → ${s.digit}`).join("  ·  ")}</p>
       </section>
     </div>
   );

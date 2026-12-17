@@ -204,3 +204,31 @@ describe("virtual vault unlock", () => {
     expect(hv.role === "host" && hv.finale?.combination).toBe("7395");
   });
 });
+
+describe("scandal rotation", () => {
+  it("each team works a different scandal per stage, keeping its own question letter", async () => {
+    const { scandalFor, getClue, caseTitle } = await import("@/lib/content");
+    const want: Record<string, number[]> = { A: [1, 2, 3, 4], B: [2, 3, 4, 1], C: [3, 4, 1, 2], D: [4, 1, 2, 3] };
+    for (const slot of ["A", "B", "C", "D"] as const) {
+      expect([1, 2, 3, 4].map((s) => scandalFor(slot, s))).toEqual(want[slot]);
+      for (const s of [1, 2, 3, 4]) expect(getClue(s, slot).slot).toBe(slot);
+    }
+    for (const s of [1, 2, 3, 4]) expect(new Set(["A", "B", "C", "D"].map((sl) => scandalFor(sl as "A", s))).size).toBe(4); // never two teams on one scandal
+    expect(caseTitle(1, "B")).toContain("Avro");
+    expect(getClue(1, "D").code).toBe("PJWF"); // Team 4 stage 1 = October Crisis D
+  });
+  it("teams finish with 7395 regardless of rotation; answers/codes follow the rotated clue", () => {
+    const g = G.emptyGame();
+    const teams = ["a", "b", "c", "d"].map((n) => G.joinTeam(g, n, 1));
+    G.startGame(g, 2);
+    const t = teams[2]; // Team 3 = C
+    for (let s = 1; s <= 4; s++) {
+      const c = getClueFor(s, "C");
+      expect(G.submitAnswer(g, t, c.answers[0], 10).result).toBe("correct");
+      expect(G.submitCode(g, t, c.code, 11).correct).toBe(true);
+      if (s < 4) G.clueGiven(g, t.id);
+    }
+    expect(t.digits.join("")).toBe("7395");
+  });
+});
+import { getClue as getClueFor } from "@/lib/content";

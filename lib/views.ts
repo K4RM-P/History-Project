@@ -1,5 +1,5 @@
 import "server-only";
-import { COMBINATION, getClue, stageInfo, STAGES } from "./content";
+import { scandalFor, caseTitle, COMBINATION, getClue, STAGES } from "./content";
 import { checkerSpin, clueGate, hostSpin, needsSpin, teamTwistView, wheelSlices } from "./wheel";
 import { TWIST_BY_ID } from "./twists";
 import type { CheckerView, Game, HostView, StateView, Team, TeamView } from "./types";
@@ -34,7 +34,7 @@ export function teamView(g: Game, t: Team, now: number): TeamView {
       name: t.name,
       slot: t.slot,
       stage: t.stage,
-      caseTitle: stageInfo(t.stage).title,
+      caseTitle: caseTitle(t.stage, t.slot),
       state: t.state,
       lockedUntil: t.lockedUntil,
       digits: t.digits,
@@ -70,7 +70,7 @@ export function hostView(g: Game, now: number, checkerSeen: number): HostView {
     winner: winnerOf(g),
     finale:
       g.status === "ended"
-        ? { combination: COMBINATION, cases: STAGES.map((x) => ({ stage: x.stage, title: x.title, tagline: x.tagline, digit: x.digit })) }
+        ? { combination: COMBINATION, cases: STAGES.map((x) => { const slot = g.teams.find((t) => t.id === g.winnerTeamId)?.slot ?? "A"; const sc = STAGES[scandalFor(slot, x.stage) - 1]; return { stage: x.stage, title: sc.title, tagline: sc.tagline, digit: x.digit }; }) }
         : null,
   };
 }

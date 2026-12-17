@@ -1,6 +1,7 @@
 import "server-only";
 // Wheel of Fortune: weighted draw, spin/twist state machine, virtual puzzles, role-filtered views.
 import { ApiError } from "./errors";
+import { scandalFor } from "./content";
 import { findTeam, newId, NOOP, requireRunning } from "./game";
 import { answerMatches, normalize } from "./normalize";
 import {
@@ -265,7 +266,7 @@ export function buildPuzzle(t: Team, now: number): Built {
       };
     }
     case "TWO_TRUTHS": {
-      const pool = LIE_SETS.filter((s) => s.scandal !== t.stage);
+      const pool = LIE_SETS.filter((s) => s.scandal !== scandalFor(t.slot, t.stage));
       const rng = mulberry32(mix(tw.seed, tw.attempt, tw.wrong, 4));
       const set = pool[Math.floor(rng() * pool.length)];
       const stm = shuffled([set.truths[0], set.truths[1], set.lie], rng);

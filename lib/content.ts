@@ -40,11 +40,27 @@ export const CLUES: Clue[] = [
   { stage: 4, slot: "D", question: "How many people arrested under the War Measures Act were released without charges?", answers: ["435"], spot: "On Ahad's water bottle", code: "PJWF" },
 ];
 
+const SLOT_ORDER: Slot[] = ["A", "B", "C", "D"];
+/**
+ * Rotation: each team works a different scandal at the same time.
+ * Team 1 (A): 1,2,3,4 · Team 2 (B): 2,3,4,1 · Team 3 (C): 3,4,1,2 · Team 4 (D): 4,1,2,3.
+ * `stage` is the team's step (1-4); the result is the scandal number (1 Gouzenko ... 4 October Crisis).
+ */
+export function scandalFor(slot: Slot, stage: number): number {
+  return ((SLOT_ORDER.indexOf(slot) + stage - 1) % 4) + 1;
+}
+/** The clue (question, answers, spot, code) for a team (slot letter) at its stage. CLUES[].stage is the scandal number. */
 export function getClue(stage: number, slot: Slot): Clue {
-  const c = CLUES.find((x) => x.stage === stage && x.slot === slot);
+  const sc = scandalFor(slot, stage);
+  const c = CLUES.find((x) => x.stage === sc && x.slot === slot);
   if (!c) throw new Error(`No clue for stage ${stage} slot ${slot}`);
   return c;
 }
+/** Case title for a team at its stage (depends on the rotation). */
+export function caseTitle(stage: number, slot: Slot): string {
+  return STAGES[scandalFor(slot, stage) - 1].title;
+}
+/** Digit earned at a stage: by STEP, not by scandal, so every team assembles 7-3-9-5. */
 export function stageInfo(stage: number) {
   return STAGES[stage - 1];
 }
