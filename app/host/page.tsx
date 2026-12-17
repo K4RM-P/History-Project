@@ -133,7 +133,8 @@ export default function HostPage() {
               <Btn color={state.testMode ? "bg-amber-500 text-black" : "bg-neutral-700"} onClick={() => post("/api/host/test-mode", { on: !state.testMode })}>Test mode: {state.testMode ? "ON" : "OFF"}</Btn>
               {!lobby && <Btn color="bg-yellow-700" onClick={() => setPanel(panel === "winner" ? null : "winner")}>🏆 Declare Winner</Btn>}
               {lobby && state.teams.length > 0 && <Btn color="bg-neutral-700" onClick={() => setPanel(panel === "remove" ? null : "remove")}>Remove team</Btn>}
-              <Btn color="bg-neutral-700" onClick={() => window.open("/print", "_blank")}>🖨 Printables</Btn>
+              <Btn color="bg-neutral-700" onClick={() => window.open("/print", "_blank")}>🖨 Printables (B&amp;W)</Btn>
+              <Btn color="bg-indigo-700" onClick={() => window.open("/print?mode=colour", "_blank")}>🎨 Printables (Colour)</Btn>
               <Btn color="bg-red-800" onClick={() => { if (confirm("Reset the game? All teams will be removed and their devices return to the access screen.")) { setPanel(null); post("/api/host/reset"); } }}>Reset</Btn>
               <Btn color="bg-neutral-800" onClick={() => { if (confirm("Sign this device out of the host screen?")) { clearToken("host"); location.href = "/"; } }}>Sign out</Btn>
             </div>

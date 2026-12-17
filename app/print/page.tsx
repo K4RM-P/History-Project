@@ -17,6 +17,8 @@ export default function PrintPage() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [colour, setColour] = useState(false);
+  useEffect(() => { setColour(new URLSearchParams(window.location.search).get("mode") === "colour"); }, []);
 
   // Works for the host or the checker; a temporary error offers a retry instead of signing out.
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function PrintPage() {
     <div className="min-h-screen bg-neutral-300 text-black print:bg-white">
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-neutral-900 p-3 text-white">
         <div>
-          <b>Printables</b> — 16 question cards, 16 code cards (6 per page), 1 cheat sheet. Cards are plain black &amp; white.
+          <b>Printables</b> — 16 question cards, 16 code cards (6 per page), 1 cheat sheet. {colour ? "Colour version: coloured border and band per team." : "Plain black & white version."} <a className="ml-1 underline" href={colour ? "/print" : "/print?mode=colour"}>Switch to {colour ? "black & white" : "colour"}</a>.
           <span className="ml-2 rounded bg-amber-400 px-2 py-1 text-sm font-bold text-black">Tip: Print dialog → Scale 100%, Margins “Default/None”.</span>
         </div>
         <button onClick={() => window.print()} className="rounded bg-red-700 px-5 py-2 font-bold">🖨 Print</button>
@@ -76,14 +78,16 @@ export default function PrintPage() {
                 const m = SLOT_META[c.slot];
                 const t = title(c.stage);
                 return kind === "q" ? (
-                  <div key={c.stage + c.slot} className="card">
+                  <div key={c.stage + c.slot} className="card" style={colour ? { border: `6px solid ${m.hex}`, outline: "none", padding: "0.12in 0.16in" } : undefined}>
+                    {colour && <div className="-mx-[0.16in] -mt-[0.12in] mb-2 py-1 text-center font-stamp text-[15px] tracking-widest" style={{ background: m.hex, color: m.text }}>{m.label}</div>}
                     <div className="text-center font-stamp text-[15px] tracking-wide whitespace-nowrap">TEAM {m.label} · CASE FILE {c.stage} of 4</div>
                     <div className="mt-1 text-center font-stamp text-[13px]">{t}</div>
                     <div className="flex flex-1 items-center text-center font-type text-[19px] leading-snug">{c.question}</div>
                     <div className="text-center font-type text-[11px]">Enter your answer on your terminal.</div>
                   </div>
                 ) : (
-                  <div key={c.stage + c.slot} className="card">
+                  <div key={c.stage + c.slot} className="card" style={colour ? { border: `6px solid ${m.hex}`, outline: "none", padding: "0.12in 0.16in" } : undefined}>
+                    {colour && <div className="-mx-[0.16in] -mt-[0.12in] mb-2 py-1 text-center font-stamp text-[15px] tracking-widest" style={{ background: m.hex, color: m.text }}>{m.label}</div>}
                     <div className="text-center font-stamp text-[17px] tracking-widest">TEAM {m.label}</div>
                     <div className="mt-1 text-center">
                       <span className="inline-block -rotate-3 border-[3px] border-black px-2 py-0.5 font-stamp text-[20px] tracking-widest">CLASSIFIED</span>
