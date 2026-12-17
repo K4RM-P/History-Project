@@ -23,21 +23,21 @@ export interface Clue {
 
 export const CLUES: Clue[] = [
   { stage: 1, slot: "A", question: "What was Gouzenko's job at the Soviet embassy?", answers: ["cipher clerk", "cypher clerk", "code clerk"], spot: "Behind the cabinet lock", code: "QZRT" },
-  { stage: 1, slot: "B", question: "Which country's embassy in Ottawa did Gouzenko defect from?", answers: ["soviet union", "the soviet union", "ussr", "soviets"], spot: "On the window closest to Mr. Hough", code: "MVLK" },
+  { stage: 1, slot: "B", question: "How many suspects did the RCMP arrest after Gouzenko's defection?", answers: ["39", "thirty-nine", "thirty nine"], spot: "On the window closest to Mr. Hough", code: "MVLK" },
   { stage: 1, slot: "C", question: "Which Canadian MP was convicted of spying because of Gouzenko's documents?", answers: ["fred rose", "rose"], spot: "Under the small brown desk", code: "HXPW" },
-  { stage: 1, slot: "D", question: "What did Gouzenko wear over his head in TV interviews to hide his identity?", answers: ["hood", "a hood", "pillowcase", "a pillowcase"], spot: "Taped on the clock", code: "JTFN" },
-  { stage: 2, slot: "A", question: "Which prime minister cancelled the Avro Arrow?", answers: ["diefenbaker", "john diefenbaker", "john g diefenbaker"], spot: "On the back window sill", code: "BRQZ" },
-  { stage: 2, slot: "B", question: "What nickname was given to the day the Arrow was cancelled?", answers: ["black friday"], spot: "Behind the \"3 Key Elements\" poster", code: "WKDM" },
+  { stage: 1, slot: "D", question: "How many people were convicted because of Gouzenko's documents?", answers: ["18", "eighteen"], spot: "Taped on the clock", code: "JTFN" },
+  { stage: 2, slot: "A", question: "About how many people lost their jobs on \"Black Friday\"?", answers: ["14000", "14,000", "over 14000", "more than 14000", "fourteen thousand"], spot: "On the back window sill", code: "BRQZ" },
+  { stage: 2, slot: "B", question: "In what month and year were all the Arrows cut apart and destroyed?", answers: ["july 1959", "july of 1959"], spot: "Behind the \"3 Key Elements\" poster", code: "WKDM" },
   { stage: 2, slot: "C", question: "What was the Avro Arrow's official model number?", answers: ["cf105", "cf 105", "105"], spot: "In the whiteboard marker tray", code: "XNVH" },
-  { stage: 2, slot: "D", question: "What happened to the finished Arrow planes after the cancellation?", answers: ["destroyed", "scrapped", "dismantled", "cut up", "they were destroyed", "they were scrapped"], spot: "Taped behind the pillar in the back corner (NOT behind Mr. Hough)", code: "FPLJ" },
-  { stage: 3, slot: "A", question: "What crime was Lucien Rivard jailed for?", answers: ["drug smuggling", "smuggling drugs", "drug trafficking", "heroin smuggling", "smuggling"], spot: "Underneath the chair at the front of the room", code: "TZGK" },
+  { stage: 2, slot: "D", question: "What 1957 Soviet satellite made missiles seem to replace jets like the Arrow?", answers: ["sputnik", "sputnik 1"], spot: "Taped behind the pillar in the back corner (NOT behind Mr. Hough)", code: "FPLJ" },
+  { stage: 3, slot: "A", question: "How much money was lawyer Pierre Lamontagne allegedly offered to not fight Rivard's bail?", answers: ["20000", "$20,000", "20000 dollars", "twenty thousand", "twenty thousand dollars"], spot: "Underneath the chair at the front of the room", code: "TZGK" },
   { stage: 3, slot: "B", question: "What did Rivard ask to do the night he escaped?", answers: ["flood the rink", "flooding the rink", "flood the ice rink", "flood the skating rink"], spot: "On the pillar behind Mr. Hough", code: "LMXR" },
   { stage: 3, slot: "C", question: "Which Montreal jail did Rivard escape from?", answers: ["bordeaux", "bordeaux prison", "bordeaux jail"], spot: "Taped on the red shelf", code: "VQHB" },
   { stage: 3, slot: "D", question: "Which justice minister resigned because of the Rivard Affair?", answers: ["guy favreau", "favreau"], spot: "On the outer side of the door", code: "NWJP" },
-  { stage: 4, slot: "A", question: "Which group carried out the 1970 kidnappings?", answers: ["flq", "front de liberation du quebec"], spot: "On Mr. Hough's globe", code: "DKZV" },
-  { stage: 4, slot: "B", question: "Which Quebec cabinet minister was killed during the October Crisis?", answers: ["pierre laporte", "laporte"], spot: "Under Giannina's table", code: "RHMQ" },
-  { stage: 4, slot: "C", question: "What law did Trudeau invoke during the October Crisis?", answers: ["war measures act", "the war measures act", "war measures"], spot: "Taped under the brown circle desk", code: "GXTL" },
-  { stage: 4, slot: "D", question: "What was Trudeau's famous three-word reply to a reporter?", answers: ["just watch me"], spot: "On Ahad's water bottle", code: "PJWF" },
+  { stage: 4, slot: "A", question: "On what date did Trudeau invoke the War Measures Act?", answers: ["october 16", "october 16 1970", "oct 16", "16 october", "16 october 1970"], spot: "On Mr. Hough's globe", code: "DKZV" },
+  { stage: 4, slot: "B", question: "How many people were arrested under the War Measures Act?", answers: ["497"], spot: "Under Giannina's table", code: "RHMQ" },
+  { stage: 4, slot: "C", question: "What law replaced the War Measures Act in 1988?", answers: ["emergencies act", "the emergencies act"], spot: "Taped under the brown circle desk", code: "GXTL" },
+  { stage: 4, slot: "D", question: "How many people arrested under the War Measures Act were released without charges?", answers: ["435"], spot: "On Ahad's water bottle", code: "PJWF" },
 ];
 
 export function getClue(stage: number, slot: Slot): Clue {

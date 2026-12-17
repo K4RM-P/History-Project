@@ -16,6 +16,12 @@ describe("normalize", () => {
     expect(answerMatches("", ["cipher clerk"])).toBe(false);
     expect(answerMatches("janitor", ["cipher clerk"])).toBe(false);
   });
+  it("strips $ and commas so money/number answers match", () => {
+    expect(normalize("$20,000")).toBe("20000");
+    expect(answerMatches("$20,000", ["20000"])).toBe(true);
+    expect(answerMatches("14,000", ["14000"])).toBe(true);
+    expect(answerMatches("Over 14,000", ["over 14000"])).toBe(true);
+  });
   it("normalizes codes", () => {
     expect(normalizeCode(" qz rt ")).toBe("QZRT");
   });
@@ -145,5 +151,16 @@ describe("store + views", () => {
     expect(JSON.stringify(tv2)).not.toContain("QZRT");
     const hv = JSON.stringify(buildView(g, { role: "host" }, 1, 0));
     expect(hv).not.toMatch(/stage|digits|QZRT/);
+  });
+});
+
+describe("updated content", () => {
+  it("new questions accept their answers with $/commas, checker sees first answer", () => {
+    const c = (st: number, sl: string) => CLUES.find((x) => x.stage === st && x.slot === sl)!;
+    expect(answerMatches("$20,000", c(3, "A").answers)).toBe(true);
+    expect(answerMatches("14,000", c(2, "A").answers)).toBe(true);
+    expect(c(2, "A").answers[0]).toBe("14000");
+    expect(c(3, "A").code).toBe("TZGK");
+    expect(c(4, "D").answers).toEqual(["435"]);
   });
 });
