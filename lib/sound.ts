@@ -118,3 +118,26 @@ export function finaleMusic() {
   const sc = [1318.51, 1567.98, 1760, 2093, 2637];
   for (let t = big; t < sec(END); t += 0.11) tone(sc[Math.floor(Math.random() * sc.length)], t, 0.18, "sine", 0.04);
 }
+
+// ---- Wheel of Fortune sounds ----
+export function tickSound() {
+  tone(1900, 0, 0.025, "square", 0.12);
+  tone(260, 0, 0.04, "triangle", 0.2, 140);
+}
+export function dramaSound() {
+  tone(110, 0, 0.9, "sawtooth", 0.28, 45);
+  tone(55, 0, 1.1, "sine", 0.7, 30);
+  noise(0, 0.8, 0.25, 1200);
+  [330, 415, 494].forEach((f, i) => tone(f, 0.05 + i * 0.1, 0.9, "triangle", 0.12));
+}
+export function winTwistSound() {
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.25, "triangle", 0.2));
+}
+/** Two-tone siren for ~4 s. */
+export function sirenSound(seconds = 4) {
+  if (!ctx) return;
+  for (let t = 0; t < seconds; t += 0.8) {
+    tone(620, t, 0.4, "sawtooth", 0.22, 900);
+    tone(900, t + 0.4, 0.4, "sawtooth", 0.22, 620);
+  }
+}

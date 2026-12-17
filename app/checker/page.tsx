@@ -5,6 +5,8 @@ import { api, useGameState } from "@/lib/client";
 import { Banners, ColorBadge, Reconnecting } from "@/components/ui";
 import { SLOT_META, type CheckerView } from "@/lib/types";
 import { beepSound, unlockAudio } from "@/lib/sound";
+import { TwistPanel } from "@/components/TwistPanel";
+import { useServerNow } from "@/components/wheel";
 
 export default function CheckerPage() {
   const { state, reconnecting, refresh, lastError, offlineSince } = useGameState("checker");
@@ -12,16 +14,17 @@ export default function CheckerPage() {
   const seen = useRef<Set<string> | null>(null);
   const [err, setErr] = useState("");
   const [unlockOpen, setUnlockOpen] = useState(false);
+  const serverNow = useServerNow(state?.now);
 
   // Ping for each new review / clue request (not on the first load).
   useEffect(() => {
     if (!state) return;
-    const ids = [...state.reviews.map((r) => "r" + r.id), ...state.clues.map((c) => `c${c.teamId}${c.nextStage}`)];
+    const ids = [...state.reviews.map((r) => "r" + r.id), ...state.clues.map((c) => `c${c.teamId}${c.nextStage}`), ...state.teams.filter((t) => t.needsSpin === "sabotage").map((t) => `s${t.id}${t.sabotagedBy}`)];
     if (seen.current) {
       const fresh = ids.filter((i) => !seen.current!.has(i));
       if (fresh.length) {
         if (sound) beepSound();
-        if (navigator.vibrate) navigator.vibrate(200);
+        if (navigator.vibrate && (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive) navigator.vibrate(200);
       }
     }
     seen.current = new Set(ids);
@@ -85,6 +88,23 @@ export default function CheckerPage() {
       </section>
 
       <section>
+        <h2 className="mb-2 font-stamp text-xl tracking-widest text-amber-100">🎡 WHEEL TWISTS</h2>
+        {state.teams.filter((t) => t.twist || t.needsSpin === "sabotage").length === 0 && <p className="text-amber-100/50">No twists in progress.</p>}
+        <div className="space-y-3">
+          {state.teams.filter((t) => t.needsSpin === "sabotage").map((t) => (
+            <div key={"sab" + t.id} className="rounded border-4 border-red-600 bg-red-950 p-3 text-red-50">
+              <div className="font-stamp text-xl">☠ {t.name} was SABOTAGED by {t.sabotagedBy}</div>
+              <p className="text-sm">Input is locked on their device. When they arrive, spin for their sabotage twist.</p>
+              <button onClick={() => post("/api/checker/spin", { teamId: t.id })} className="mt-2 w-full rounded bg-red-600 py-4 font-stamp text-2xl tracking-widest text-white active:scale-95">🎡 SPIN THE WHEEL</button>
+            </div>
+          ))}
+          {state.teams.filter((t) => t.twist).map((t) => (
+            <TwistPanel key={t.id + t.twist!.spunAt} spin={t.twist!} serverNow={serverNow} act={(action, extra) => post("/api/checker/twist", { teamId: t.id, action, ...extra })} />
+          ))}
+        </div>
+      </section>
+
+      <section>
         <h2 className="mb-2 font-stamp text-xl tracking-widest text-amber-100">NEEDS CLUE ({state.clues.length})</h2>
         {state.clues.length === 0 && <p className="text-amber-100/50">No teams waiting.</p>}
         <div className="space-y-3">
@@ -94,7 +114,13 @@ export default function CheckerPage() {
                 <div className="text-lg font-bold">Give {SLOT_META[c.slot].label} the Stage {c.nextStage} card</div>
                 <div className="text-sm text-black/60">{c.teamName}</div>
               </div>
-              <button onClick={() => post("/api/checker/clue-given", { teamId: c.teamId })} className="rounded bg-black px-4 py-3 font-stamp text-lg text-amber-100 active:scale-95">CLUE GIVEN</button>
+              {c.gate === "spin" ? (
+                <button onClick={() => post("/api/checker/spin", { teamId: c.teamId })} className="rounded bg-fuchsia-700 px-4 py-4 font-stamp text-xl leading-tight text-white shadow-lg active:scale-95">🎡 SPIN THE<br />WHEEL</button>
+              ) : c.gate ? (
+                <span className="rounded bg-black/30 px-3 py-2 text-center text-sm font-bold">{c.gate === "twist" ? "Twist in progress…" : "Sabotage twist first"}</span>
+              ) : (
+                <button onClick={() => post("/api/checker/clue-given", { teamId: c.teamId })} className="rounded bg-black px-4 py-3 font-stamp text-lg text-amber-100 active:scale-95">CLUE GIVEN</button>
+              )}
             </div>
           ))}
         </div>
@@ -106,7 +132,8 @@ export default function CheckerPage() {
           {state.teams.map((t) => (
             <div key={t.id} className="terminal rounded border-2 p-3" style={{ borderColor: SLOT_META[t.slot].hex }}>
               <div className="flex items-center justify-between"><b className="truncate">{t.name}</b><ColorBadge slot={t.slot} /></div>
-              <div className="mt-1">Stage {t.stage}/4 · {t.state.replace("_", " ")}</div>
+              <div className="mt-1">Stage {t.stage}/4 · {t.state.replace("_", " ")}{t.twist ? " · 🎡 twist" : ""}{t.sabotagedBy ? " · ☠ sabotaged" : ""}</div>
+              {state.wheelEnabled && <div className="text-xs opacity-70">Sabotaged {t.sabotageCount}×</div>}
               <div className="text-sm opacity-70">Digits: {t.digits.length ? t.digits.join(" ") : "—"}</div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
                 <button onClick={() => confirm(`Skip stage for ${t.name}?`) && post("/api/checker/override", { teamId: t.id, action: "skip_stage" })} className="rounded border border-phos/60 py-2 active:bg-phos/20">Skip stage</button>

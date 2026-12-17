@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { api, useGameState } from "@/lib/client";
+import { TeamTwist } from "@/components/TeamTwist";
+import { useServerNow } from "@/components/wheel";
 import { Banners, ColorBadge, Reconnecting, Stamp } from "@/components/ui";
 import { SLOT_META } from "@/lib/types";
 import { buzzSound, stampSound, unlockAudio } from "@/lib/sound";
@@ -12,6 +14,7 @@ export default function TeamPage() {
   const [msg, setMsg] = useState<{ text: string; kind: "bad" | "info" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const wheelNow = useServerNow(state?.now);
   const [skew, setSkew] = useState(0);
 
   useEffect(() => {
@@ -78,7 +81,10 @@ export default function TeamPage() {
   }
 
   let body: React.ReactNode;
-  if (state.status === "ended") {
+  const twistMode = state.status !== "ended" && state.status !== "lobby" && (!!me.twist || !!me.sabotage);
+  if (twistMode) {
+    body = <TeamTwist me={me} serverNow={wheelNow} refresh={refresh} />;
+  } else if (state.status === "ended") {
     const won = state.winnerName === me.name;
     body = (
       <div className="text-center">

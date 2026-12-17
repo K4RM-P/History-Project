@@ -36,6 +36,9 @@ export function emptyGame(): Game {
     winnerTeamId: null,
     events: [],
     startedAt: null,
+    wheelEnabled: true,
+    twistLog: [],
+    banner: null,
   };
 }
 
@@ -77,6 +80,11 @@ export function joinTeam(g: Game, rawName: string, now: number, joinKey?: string
     lockedUntil: null,
     digits: [],
     joinedAt: now,
+    twist: null,
+    sabotage: null,
+    sabotageCount: 0,
+    twistsSeen: [],
+    spunStage: 0,
     ...(key ? { joinKey: key } : {}),
   };
   g.teams.push(team);
@@ -108,6 +116,8 @@ export function resetGame(g: Game) {
   g.events = [];
   g.winnerTeamId = null;
   g.startedAt = null;
+  g.twistLog = [];
+  g.banner = null;
 }
 export function removeTeam(g: Game, teamId: string) {
   if (g.status !== "lobby") throw new ApiError(409, "Teams can only be removed in the lobby");
@@ -142,6 +152,7 @@ function clearStage(g: Game, t: Team, now: number) {
 
 export function submitAnswer(g: Game, t: Team, answer: string, now: number): { result: "correct" | "review" } {
   requireRunning(g);
+  if (g.wheelEnabled && t.sabotage) throw new ApiError(409, "SABOTAGED! Report to the checker");
   if (t.state !== "answering") throw new ApiError(409, "Not expecting an answer right now");
   if (t.lockedUntil && now < t.lockedUntil) throw new ApiError(429, "Locked out, wait a moment");
   const text = (answer ?? "").toString().slice(0, 200);
@@ -159,6 +170,7 @@ export function submitAnswer(g: Game, t: Team, answer: string, now: number): { r
 
 export function submitCode(g: Game, t: Team, code: string, now: number): { correct: boolean } {
   requireRunning(g);
+  if (g.wheelEnabled && t.sabotage) throw new ApiError(409, "SABOTAGED! Report to the checker");
   if (t.state !== "searching") throw new ApiError(409, "Not expecting a code right now");
   const clue = getClue(t.stage, t.slot);
   if (normalizeCode((code ?? "").toString().slice(0, 20)) !== clue.code) return { correct: false };

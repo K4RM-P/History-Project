@@ -118,6 +118,11 @@ export function normalizeGame(raw: unknown): Game {
   delete (g as { checkerToken?: unknown }).checkerToken;
   for (const k of ["teams", "reviews", "clueQueue", "events"] as const) if (!Array.isArray(g[k])) (g[k] as unknown[]) = [];
   if (typeof g.version !== "number") g.version = 0;
+  if (typeof g.wheelEnabled !== "boolean") g.wheelEnabled = true;
+  if (!Array.isArray(g.twistLog)) g.twistLog = [];
+  if (g.banner === undefined) g.banner = null;
+  const wheelDefaults = { twist: null, sabotage: null, sabotageCount: 0, twistsSeen: [] as string[], spunStage: 0 };
+  g.teams = g.teams.map((t) => Object.assign({}, wheelDefaults, t));
   return g;
 }
 

@@ -1,5 +1,7 @@
 import "server-only";
 import { COMBINATION, getClue, stageInfo, STAGES } from "./content";
+import { checkerSpin, clueGate, hostSpin, needsSpin, teamTwistView, wheelSlices } from "./wheel";
+import { TWIST_BY_ID } from "./twists";
 import type { CheckerView, Game, HostView, StateView, Team, TeamView } from "./types";
 
 export type Principal =
@@ -37,6 +39,8 @@ export function teamView(g: Game, t: Team, now: number): TeamView {
       lockedUntil: t.lockedUntil,
       digits: t.digits,
       spot: t.state === "searching" ? clue.spot : null,
+      twist: teamTwistView(g, t, now),
+      sabotage: g.wheelEnabled && t.sabotage ? { byName: t.sabotage.byName, at: t.sabotage.at } : null,
     },
     winnerName: g.status === "ended" ? (winnerOf(g)?.name ?? null) : null,
   };
@@ -49,7 +53,18 @@ export function hostView(g: Game, now: number, checkerSeen: number): HostView {
     now,
     status: g.status,
     testMode: g.testMode,
-    teams: g.teams.map((t) => ({ id: t.id, name: t.name, slot: t.slot, finished: t.state === "finished" })),
+    teams: g.teams.map((t) => ({
+      id: t.id, name: t.name, slot: t.slot, finished: t.state === "finished",
+      twisting: g.wheelEnabled && !!t.twist, sabotaged: g.wheelEnabled && !!t.sabotage, sabotageCount: t.sabotageCount,
+    })),
+    wheelEnabled: g.wheelEnabled,
+    wheel: g.wheelEnabled ? wheelSlices() : null,
+    spin: hostSpin(g),
+    banner: g.wheelEnabled ? g.banner : null,
+    twistLog: g.twistLog.slice(-40),
+    activeTwists: g.wheelEnabled
+      ? g.teams.filter((t) => t.twist).map((t) => ({ teamId: t.id, teamName: t.name, twistName: t.twist!.sliceId === "sabotage" ? "SABOTAGE!" : TWIST_BY_ID[t.twist!.sliceId]?.name ?? "" }))
+      : [],
     checkerConnected: now - checkerSeen < 15000, // hidden tabs poll every 5 s
     events: g.events.slice(-20),
     winner: winnerOf(g),
@@ -70,7 +85,13 @@ export function checkerView(g: Game, now: number): CheckerView {
     testMode: g.testMode,
     teams: g.teams.map((t) => ({
       id: t.id, name: t.name, slot: t.slot, stage: t.stage, state: t.state, digits: t.digits, lockedUntil: t.lockedUntil,
+      twist: g.wheelEnabled ? checkerSpin(g, t, now) : null,
+      sabotagedBy: g.wheelEnabled && t.sabotage ? t.sabotage.byName : null,
+      sabotageCount: t.sabotageCount,
+      needsSpin: needsSpin(g, t),
     })),
+    wheelEnabled: g.wheelEnabled,
+    wheel: g.wheelEnabled ? wheelSlices() : null,
     reviews: g.reviews
       .filter((r) => g.teams.some((t) => t.id === r.teamId))
       .map((r) => {
@@ -84,7 +105,7 @@ export function checkerView(g: Game, now: number): CheckerView {
       .filter((c) => g.teams.some((t) => t.id === c.teamId))
       .map((c) => {
         const t = byId(c.teamId);
-        return { teamId: t.id, teamName: t.name, slot: t.slot, nextStage: c.nextStage, since: c.since };
+        return { teamId: t.id, teamName: t.name, slot: t.slot, nextStage: c.nextStage, since: c.since, gate: clueGate(g, t) };
       }),
     winner: winnerOf(g),
     events: g.events.slice(-20),

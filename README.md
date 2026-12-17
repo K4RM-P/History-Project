@@ -51,6 +51,20 @@ npm run build
 
 There is no physical box. A team that clears all 4 cases sees 7 3 9 5 and reports to the checker device. The checker taps **🔓 UNLOCK**, picks the team, and types the combination. A wrong combination just shows "WRONG COMBINATION". A correct one ends the game and plays a ~15 s win film on the host screen (all four case files, the vault opening, then the winning team). The host's manual **Declare Winner** plays the same film. Audio needs one click or keypress on the host page after loading it (Start Game counts).
 
+## Wheel of Fortune twists
+
+After a team clears stages 1, 2 or 3 (not 4) it must come to the checker, which **spins the wheel** (animated on the host screen) before the next clue can be released. The server picks the result first, so every screen lands on the same slice; rotation is derived from server timestamps, so a refreshed screen resumes mid-spin. Host control bar: **🎡 Wheel ON/OFF** (off = the original flow, exactly as before) and **📜 Twist log** (log, sabotage counts, Force PASS).
+
+| What | Where |
+| --- | --- |
+| Odds, weights, which stages spin, sabotage cap, lockouts | `lib/wheelConfig.ts` |
+| The 14 twists (text, timers, pass criteria, answer keys) and all puzzle data (cipher words, riddles, timeline events, lie sets, sketch objects) | `lib/twists.ts` |
+| Draw, spin, sabotage and pass/fail logic | `lib/wheel.ts` (tests: `tests/wheel.test.ts`) |
+
+**Editing the weights:** open `lib/wheelConfig.ts`. `SABOTAGE_CHANCE = 0.2` is the fixed SABOTAGE! share (the red slice is drawn 20% = 72 degrees). `TWIST_WEIGHTS` are *relative* weights for the other 80%: all `1` means 5.71% each; set one to `2` and it is twice as likely (its slice grows on the wheel too). A team never draws the same twist twice, and SABOTAGE always stays at its fixed share. Answer keys and pass criteria are only ever sent to the checker device.
+
+Test-only hook: set the env var `CWCF_TEST_FORCE_SLICE` (e.g. `CIPHER_LOCK` or `sabotage`) to force every draw. Never set it on Vercel.
+
 ## Pre-game test checklist
 
 - [ ] Deploy to Vercel with the Upstash env vars set; open it on the school Wi-Fi
@@ -66,5 +80,8 @@ There is no physical box. A team that clears all 4 cases sees 7 3 9 5 and report
 - [ ] Skip stage and Reset stage overrides work
 - [ ] Finish all 4 stages on one team, then on the checker tap UNLOCK → pick team → wrong code shows "WRONG COMBINATION" → 7395 plays the win film with sound on the projector
 - [ ] Declare Winner also plays the win film
+- [ ] Wheel: clear stage 1 on a team → checker shows SPIN THE WHEEL (CLUE GIVEN is blocked) → spin shows on the projector → PASS → clue released
+- [ ] Wheel: force a SABOTAGE (or just play) → pick a victim → projector banner + victim device siren → victim spins at the checker → PASS unlocks them
+- [ ] Wheel OFF in the host bar → the old flow works with no spins
 - [ ] `/print`: print every page (Chrome → More settings → **Background graphics ON**), check colours and card size
 - [ ] **Reset** the game and turn **Test mode OFF** before class
